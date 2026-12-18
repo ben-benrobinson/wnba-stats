@@ -1,15 +1,31 @@
 import dash
 import dash_bootstrap_components as dbc
+from flask import request
 from dashboard.layout import root_layout
 from dashboard.callbacks import register_callbacks
+from dashboard.ads import head_html, register_ads_routes
+from dashboard.site_pages import intro_html, register_site_routes
 
-app = dash.Dash(
+
+class WnbaDash(dash.Dash):
+    def interpolate_index(self, **kwargs):
+        # Crawlers don't run the React app, so give the homepage real text in
+        # place of Dash's "Loading..." placeholder. React replaces it on mount.
+        if request.path == "/":
+            kwargs["app_entry"] = kwargs["app_entry"].replace("Loading...", intro_html())
+        page = super().interpolate_index(**kwargs)
+        return page.replace("<!--ads-head-->", head_html())
+
+
+app = WnbaDash(
     __name__,
     external_stylesheets=[dbc.themes.DARKLY],
     suppress_callback_exceptions=True,
     title="WNBA Stats",
 )
 server = app.server  # exposed for gunicorn
+register_ads_routes(server)
+register_site_routes(server)
 
 # Injected after all other CSS so it wins over Bootstrap DARKLY.
 # DARKLY sets body color to a near-white (#dee2e6) which is invisible
@@ -21,6 +37,7 @@ app.index_string = """<!DOCTYPE html>
         <title>{%title%}</title>
         {%favicon%}
         {%css%}
+        <!--ads-head-->
         <style>
             /* Dropdown: black text on white background, always */
             .dash-dropdown .Select-control,
