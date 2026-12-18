@@ -2,19 +2,18 @@
 
 ## Instance setup
 
-1. Launch an **EC2 t3.micro** (Amazon Linux 2023 or Ubuntu 22.04), open port 80 (HTTP) and 22 (SSH) in the security group.
+1. Launch an **EC2 t3.micro** running **Ubuntu** (the live server logs in as `ubuntu`), open port 80 (HTTP) and 22 (SSH) in the security group.
 
-2. SSH in and install dependencies:
+2. SSH in (`ssh -i ~/.ssh/wnba-pair.pem ubuntu@hoopmodel.io`) and install dependencies:
 
 ```bash
-sudo dnf install -y git python3.11 python3.11-pip nginx   # Amazon Linux 2023
-# or: sudo apt install -y git python3.11 python3.11-pip nginx  # Ubuntu
+sudo apt install -y git python3.11 python3.11-venv nginx
 ```
 
 3. Clone the repo:
 
 ```bash
-cd /home/ec2-user
+cd /home/ubuntu
 git clone https://github.com/ben-benrobinson/wnba-stats.git
 cd wnba-stats
 python3.11 -m venv venv
@@ -41,9 +40,9 @@ Description=WNBA Stats Dashboard
 After=network.target
 
 [Service]
-User=ec2-user
-WorkingDirectory=/home/ec2-user/wnba-stats
-ExecStart=/home/ec2-user/wnba-stats/venv/bin/gunicorn -b 127.0.0.1:8050 -w 2 dashboard.app:server
+User=ubuntu
+WorkingDirectory=/home/ubuntu/wnba-stats
+ExecStart=/home/ubuntu/wnba-stats/venv/bin/gunicorn -b 127.0.0.1:8050 -w 2 dashboard.app:server
 Restart=always
 
 [Install]
@@ -78,13 +77,13 @@ sudo systemctl restart nginx
 ```bash
 crontab -e
 # Add this line:
-0 2 * * * cd /home/ec2-user/wnba-stats && /home/ec2-user/wnba-stats/venv/bin/python -m scripts.nightly >> /var/log/wnba-nightly.log 2>&1
+0 2 * * * cd /home/ubuntu/wnba-stats && /home/ubuntu/wnba-stats/venv/bin/python -m scripts.nightly >> /var/log/wnba-nightly.log 2>&1
 ```
 
 ## Updating the app
 
 ```bash
-cd /home/ec2-user/wnba-stats
+cd /home/ubuntu/wnba-stats
 git pull
 sudo systemctl restart wnba
 ```
