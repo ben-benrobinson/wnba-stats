@@ -79,7 +79,7 @@ computed here, that pulls small samples toward the league average.</p>
 
 <h2 class="h4 mt-4">Independence</h2>
 <p>HoopModel is not affiliated with the WNBA, its teams, Basketball-Reference or ESPN. Team names and
-logos belong to their owners. The site is free to use and is supported by advertising.</p>
+trademarks belong to their owners. The site is free to use and is supported by advertising.</p>
 
 <h2 class="h4 mt-4">Contact</h2>
 <p>Found a wrong number or want a new stat? Email <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>.
@@ -130,9 +130,9 @@ for consent before personalized ads or advertising cookies are used. You can cha
 any time through the "Privacy and cookie settings" link at the bottom of every page.</p>
 
 <h2 class="h4 mt-4">Other services the site loads</h2>
-<p>To display pages, your browser loads files from third-party networks: page styling from a public
-content delivery network and team logos from ESPN's image servers. Those services receive your IP
-address and browser details as part of the normal request, under their own privacy policies.</p>
+<p>To display pages, your browser loads page styling from a public content delivery network. That
+service receives your IP address and browser details as part of the normal request, under its own
+privacy policy.</p>
 
 <h2 class="h4 mt-4">Your rights</h2>
 <p>Depending on where you live, including California and other US states, the EU and the UK, you may

@@ -6,7 +6,7 @@ from dash import Input, Output, dash_table, html
 from dash.exceptions import PreventUpdate
 
 from data.store import load
-from data.teams import TEAM_COLORS, TEAM_LOGOS, TEAM_NAMES, clean_team_name, team_abbrev
+from data.teams import TEAM_COLORS, TEAM_NAMES, clean_team_name, team_abbrev
 
 GOLD = "#f5a623"
 BLUE = "#4a90d9"
@@ -1488,6 +1488,19 @@ def _short_date(d: str) -> str:
         return d
 
 
+def _team_badge(abbrev: str):
+    """Team abbreviation in a team-colored circle (used instead of team logos)."""
+    bg = TEAM_COLORS.get(abbrev, "#555555")
+    r, g, b = (int(bg[i:i + 2], 16) for i in (1, 3, 5))
+    text = "#111111" if (0.299 * r + 0.587 * g + 0.114 * b) > 150 else "white"
+    return html.Span(abbrev, className="me-2", style={
+        "display": "inline-flex", "alignItems": "center", "justifyContent": "center",
+        "height": "28px", "width": "28px", "borderRadius": "50%", "flexShrink": "0",
+        "backgroundColor": bg, "color": text,
+        "fontSize": "0.6em", "fontWeight": "700", "letterSpacing": "-0.02em",
+    })
+
+
 def _series_card(row, games: pd.DataFrame, seeds: dict[str, int], best_of: int):
     sid = row["series_id"]
     g = games[games["series_id"] == sid].sort_values("Game") if not games.empty else games
@@ -1503,8 +1516,7 @@ def _series_card(row, games: pd.DataFrame, seeds: dict[str, int], best_of: int):
         won_series = complete and wins == to_win
         eliminated = complete and not won_series
         return html.Div([
-            html.Img(src=TEAM_LOGOS.get(abbrev, ""), style={"height": "28px", "width": "28px",
-                                                             "objectFit": "contain"}, className="me-2"),
+            _team_badge(abbrev),
             html.Span(str(seeds.get(abbrev, "")), className="text-muted me-2",
                       style={"fontSize": "0.8em", "width": "12px", "display": "inline-block"}),
             html.Span(TEAM_NAMES.get(abbrev, abbrev),
