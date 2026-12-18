@@ -88,3 +88,36 @@ cd /home/ec2-user/wnba-stats
 git pull
 sudo systemctl restart wnba
 ```
+
+## Google AdSense (banner ad)
+
+Ads stay off until these environment variables are set, so deploying this code
+changes nothing on its own besides the intro text, `/about` and `/privacy`.
+
+1. Sign up at https://adsense.google.com with `hoopmodel.io` as the site. Your
+   publisher ID looks like `ca-pub-1234567890123456`.
+2. Add the publisher ID to the service and restart. This loads the AdSense script
+   (which Google uses to verify the site) and serves `/ads.txt`:
+
+   ```bash
+   sudo systemctl edit wnba
+   # add:
+   [Service]
+   Environment=ADSENSE_CLIENT=ca-pub-1234567890123456
+
+   sudo systemctl restart wnba
+   curl -s localhost/ads.txt   # → google.com, pub-…, DIRECT, f08c47fec0942fa0
+   ```
+
+3. In AdSense, click **Request review** and wait for approval (days to a few weeks).
+4. In AdSense > **Privacy & messaging**, publish a **European regulations** message
+   (Google's free consent banner). Turn on its revocation option; the footer's
+   "Privacy and cookie settings" link reopens it.
+5. Once approved, create a **Display ad** unit (Ads > By ad unit), copy its
+   `data-ad-slot` number, add it next to the client ID, and restart:
+
+   ```
+   Environment=ADSENSE_SLOT=1234567890
+   ```
+
+   The banner then appears under the navbar on every page.

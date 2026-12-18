@@ -2,6 +2,8 @@ import dash_bootstrap_components as dbc
 import plotly.graph_objects as go
 from dash import dcc, html
 from data.store import load
+from dashboard.ads import banner_slot, privacy_settings_link
+from dashboard.site_pages import intro_component
 
 
 def _placeholder_fig(msg: str, height: int = 300) -> go.Figure:
@@ -77,6 +79,12 @@ FOOTER = html.Footer(
             "Bayesian TS% computed in-house.",
             className="text-muted",
         ),
+        html.Div(html.Small([
+            html.A("About", href="/about", className="text-muted"),
+            " · ",
+            html.A("Privacy Policy", href="/privacy", className="text-muted"),
+            *([" · ", link] if (link := privacy_settings_link()) else []),
+        ]), className="mt-1"),
         html.Div(id="data-quality-badge", className="mt-1"),
     ], className="py-3"),
 )
@@ -92,6 +100,7 @@ def standings_layout() -> html.Div:
 
     return html.Div([
         dbc.Container([
+            intro_component(),
             dbc.Row(dbc.Col(html.H2("League Standings"))),
             dbc.Row(dbc.Col(html.Div(id="standings-banner"))),
             dbc.Row(dbc.Col(dcc.Graph(id="standings-chart"))),
@@ -535,6 +544,7 @@ def root_layout() -> html.Div:
     return html.Div([
         dcc.Location(id="url", refresh=False),
         NAVBAR,
+        banner_slot(),
         html.Div(id="page-content"),
         GLOSSARY,
         FOOTER,
