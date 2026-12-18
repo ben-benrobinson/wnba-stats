@@ -1,28 +1,6 @@
 """
-WNBA team metadata: logo URLs and display names.
-All logo URLs verified against ESPN CDN (200 OK).
+WNBA team metadata: colors and display names.
 """
-
-ESPN_BASE = "https://a.espncdn.com/i/teamlogos/wnba/500"
-
-# Maps basketball-reference abbreviation → ESPN CDN logo URL
-TEAM_LOGOS: dict[str, str] = {
-    "ATL": f"{ESPN_BASE}/atl.png",
-    "CHI": f"{ESPN_BASE}/chi.png",
-    "CON": f"{ESPN_BASE}/con.png",
-    "DAL": f"{ESPN_BASE}/dal.png",
-    "GSV": f"{ESPN_BASE}/gsv.png",
-    "IND": f"{ESPN_BASE}/ind.png",
-    "LAS": f"{ESPN_BASE}/la.png",   # LA Sparks → ESPN uses "la"
-    "LVA": f"{ESPN_BASE}/lv.png",   # Las Vegas Aces → ESPN uses "lv"
-    "MIN": f"{ESPN_BASE}/min.png",
-    "NYL": f"{ESPN_BASE}/nyl.png",
-    "PHO": f"{ESPN_BASE}/phx.png",
-    "POR": f"{ESPN_BASE}/por.png",
-    "SEA": f"{ESPN_BASE}/sea.png",
-    "TOR": f"{ESPN_BASE}/tor.png",
-    "WAS": f"{ESPN_BASE}/was.png",
-}
 
 # Primary team colors for bar chart fills
 TEAM_COLORS: dict[str, str] = {
