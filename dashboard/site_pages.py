@@ -11,7 +11,7 @@ from dash import html
 
 from dashboard.ads import head_html
 
-CONTACT_EMAIL = "ben.kyle.robinson@gmail.com"
+CONTACT_EMAIL = "ben.robinson.developer@gmail.com"
 PRIVACY_LAST_UPDATED = "December 18, 2026"
 
 # ── Homepage intro ────────────────────────────────────────────────────────────
