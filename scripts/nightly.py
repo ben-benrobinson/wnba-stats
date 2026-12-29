@@ -1,8 +1,8 @@
 """
-Nightly data refresh — run via cron at ~2am ET after games complete.
+Nightly data refresh — run via cron at 07:00 UTC (2am or 3am ET) after games complete.
 
 Cron entry (add with `crontab -e` on EC2):
-  0 2 * * * cd /home/ubuntu/wnba-stats && /home/ubuntu/wnba-stats/venv/bin/python -m scripts.nightly >> /var/log/wnba-nightly.log 2>&1
+  0 7 * * * cd /home/ubuntu/wnba-stats && /home/ubuntu/wnba-stats/venv/bin/python -m scripts.nightly >> /home/ubuntu/wnba-nightly.log 2>&1
 """
 
 import logging
