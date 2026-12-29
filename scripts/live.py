@@ -4,7 +4,7 @@ finished games. Takes a few seconds (~3 requests when nothing new has
 finished), so it can run often — live scores are only as fresh as the last run.
 
 Cron entry (every 10 min):
-  */10 * * * * cd /home/ubuntu/wnba-stats && /home/ubuntu/wnba-stats/venv/bin/python -m scripts.live >> /var/log/wnba-live.log 2>&1
+  */10 * * * * cd /home/ubuntu/wnba-stats && /home/ubuntu/wnba-stats/venv/bin/python -m scripts.live >> /home/ubuntu/wnba-live.log 2>&1
 """
 
 import logging

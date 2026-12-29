@@ -72,12 +72,14 @@ sudo systemctl enable nginx
 sudo systemctl restart nginx
 ```
 
-## Nightly cron job (2am ET)
+## Nightly cron job (07:00 UTC)
+
+The server's clock is on UTC, so this runs at 2am Eastern in winter and 3am in summer.
 
 ```bash
 crontab -e
 # Add this line:
-0 2 * * * cd /home/ubuntu/wnba-stats && /home/ubuntu/wnba-stats/venv/bin/python -m scripts.nightly >> /var/log/wnba-nightly.log 2>&1
+0 7 * * * cd /home/ubuntu/wnba-stats && /home/ubuntu/wnba-stats/venv/bin/python -m scripts.nightly >> /home/ubuntu/wnba-nightly.log 2>&1
 ```
 
 ## Updating the app
