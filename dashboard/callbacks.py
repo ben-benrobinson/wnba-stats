@@ -7,6 +7,7 @@ from dash.exceptions import PreventUpdate
 
 from data.store import load
 from data.teams import TEAM_COLORS, TEAM_NAMES, clean_team_name, team_abbrev
+from stats.bayesian import adjusted_ts_table, one_row_per_player
 
 GOLD = "#f5a623"
 BLUE = "#4a90d9"
@@ -25,9 +26,12 @@ STAT_LABELS = {
     "FT%": "Free Throw %",
 }
 
-PCT_STATS = {"FG%", "3P%", "FT%"}
+PCT_STATS = {"FG%", "3P%", "FT%", "TS%", "Adj TS%"}
 
-STAT_COLS = list(STAT_LABELS.keys())
+STAT_COLS = list(STAT_LABELS.keys())  # columns bref publishes, per game
+
+# Computed here from season totals; only on the Leaders page.
+STAT_LABELS |= {"TS%": "True Shooting %", "Adj TS%": "Adjusted True Shooting %"}
 
 
 def _load_per_game() -> pd.DataFrame:
@@ -38,6 +42,14 @@ def _load_per_game() -> pd.DataFrame:
         if col in df.columns:
             df[col] = pd.to_numeric(df[col], errors="coerce")
     return df
+
+
+def _with_true_shooting(df: pd.DataFrame) -> pd.DataFrame:
+    """Add raw and adjusted TS% (with its 90% range) to the per-game table."""
+    totals = load("player_totals")
+    if totals.empty:
+        return df.assign(**{c: float("nan") for c in ("TS%", "Adj TS%", "Adj TS% low", "Adj TS% high", "TSA")})
+    return df.merge(adjusted_ts_table(totals), on=["Player", "Team"], how="left")
 
 
 def register_callbacks(app) -> None:
@@ -196,8 +208,11 @@ def register_callbacks(app) -> None:
         if df.empty:
             return _empty_fig("No data yet — run the nightly refresh."), ""
 
-        df = df[df["G"] >= min_gp].copy()
-        df = df.sort_values(sort_col, ascending=True, na_position="first").tail(50)
+        df = one_row_per_player(_with_true_shooting(df))
+        df = df[df["G"] >= min_gp].dropna(subset=[sort_col])
+        if df.empty:
+            return _empty_fig("No data for this stat yet."), ""
+        df = df.sort_values(sort_col, ascending=True).tail(50)
 
         fig = _bar_chart(df, sort_col)
         table = _summary_table(df)
@@ -524,6 +539,12 @@ def _bar_chart(df: pd.DataFrame, col: str) -> go.Figure:
         f"<b>{row['Player']}</b> · {row['Team']}<br>{int(row['G'])} GP · {label}: {_fmt(col, row[col])}"
         for _, row in df.iterrows()
     ]
+    if col == "Adj TS%":
+        hovers = [
+            f"{hover}<br>Likely range (90%): {row['Adj TS% low']:.1%} to {row['Adj TS% high']:.1%}"
+            f"<br>Unadjusted TS%: {row['TS%']:.1%} on {row['TSA']:.0f} attempts"
+            for hover, (_, row) in zip(hovers, df.iterrows())
+        ]
     tick_fmt = ".0%" if col in PCT_STATS else ""
     fig = go.Figure()
     fig.add_trace(go.Bar(
@@ -1410,7 +1431,8 @@ def _standings_table(standings: pd.DataFrame, last10: dict | None = None,
 
 
 def _summary_table(df: pd.DataFrame):
-    cols = ["Player", "Team", "G", "MP", "PTS", "TRB", "AST", "STL", "BLK", "TOV", "FG%", "3P%", "FT%"]
+    cols = ["Player", "Team", "G", "MP", "PTS", "TRB", "AST", "STL", "BLK", "TOV", "FG%", "3P%", "FT%",
+            "TS%", "Adj TS%"]
     display = df[[c for c in cols if c in df.columns]].copy()
     for c in display.select_dtypes("float").columns:
         display[c] = display[c].round(3)

@@ -23,7 +23,6 @@ from pathlib import Path
 from flask import abort
 
 POSTS_DIR = Path(__file__).parent.parent / "posts"
-SITE_URL = "https://hoopmodel.io"
 _SLUG_RE = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 
 
@@ -74,14 +73,8 @@ def _visible_posts() -> list[Post]:
     return sorted(drafts, key=lambda p: p.slug) + published_posts()
 
 
-def _head(description: str, path: str, draft: bool = False) -> str:
-    tags = (f'<meta name="description" content="{escape(description)}">\n'
-            f'    <link rel="canonical" href="{SITE_URL}{path}">')
-    return tags + ('\n    <meta name="robots" content="noindex">' if draft else "")
-
-
 def register_blog_routes(server, render_page) -> None:
-    """render_page(title, body, head=...) wraps a body in the site's static page."""
+    """render_page(title, body, description=, path=, noindex=) wraps a body in the site's static page."""
 
     @server.route("/blog")
     def blog_index():
@@ -96,7 +89,7 @@ def register_blog_routes(server, render_page) -> None:
         )
         description = "Short answers to WNBA questions, worked out from box scores and game logs."
         body = f'<h1 class="h2">HoopModel Blog</h1><p class="lead">{description}</p>{items}'
-        return render_page("Blog · HoopModel", body, head=_head(description, "/blog"))
+        return render_page("Blog · HoopModel", body, description=description, path="/blog")
 
     @server.route("/blog/<slug>")
     def blog_post(slug):
@@ -110,4 +103,5 @@ def register_blog_routes(server, render_page) -> None:
             '<p class="mt-5"><a href="/blog">All posts</a></p>'
         )
         return render_page(f"{post.title} · HoopModel", body,
-                           head=_head(post.description, post.path, draft=post.published is None))
+                           description=post.description, path=post.path,
+                           noindex=post.published is None)

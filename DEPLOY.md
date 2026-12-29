@@ -104,7 +104,7 @@ BLOG_SHOW_DRAFTS=1 gunicorn -b 127.0.0.1:8050 dashboard.app:server   # then open
 ## Google AdSense (banner ad)
 
 Ads stay off until these environment variables are set, so deploying this code
-changes nothing on its own besides the intro text, `/about` and `/privacy`.
+changes nothing on its own besides the intro text, `/about`, `/methodology` and `/privacy`.
 
 1. Sign up at https://adsense.google.com with `hoopmodel.io` as the site. Your
    publisher ID looks like `ca-pub-1234567890123456`.

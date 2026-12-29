@@ -7,11 +7,15 @@ this a crawler only sees "Loading...".
 from html import escape
 
 import dash_bootstrap_components as dbc
+import pandas as pd
 from dash import html
 
 from dashboard.ads import head_html
 from dashboard.blog import published_posts, register_blog_routes
+from data.store import load
+from stats.bayesian import TS_PRIOR_ATTEMPTS, adjusted_ts_table, one_row_per_player
 
+SITE_URL = "https://hoopmodel.io"
 CONTACT_EMAIL = "ben.robinson.developer@gmail.com"
 PRIVACY_LAST_UPDATED = "December 18, 2026"
 
@@ -21,7 +25,7 @@ INTRO_HEADLINE = "WNBA stats, sorted, split and put in context"
 INTRO_PARAGRAPH = (
     "HoopModel is a free WNBA stats dashboard for fans who want more than the box "
     "score. Check the current standings and playoff picture, sort league leaders "
-    "across ten stat categories, and dig into any player's game log. Every number "
+    "across twelve stat categories, and dig into any player's game log. Every number "
     "is refreshed nightly after the games finish."
 )
 INTRO_FEATURES = [
@@ -32,8 +36,8 @@ INTRO_FEATURES = [
     ("Scatter, Game Log and Durability", "compare players on two stats at once, trace game-by-game form, and see who stays on the floor."),
 ]
 INTRO_METHOD = (
-    "Shooting efficiency uses a Bayesian adjustment, so a player who is 5-for-5 "
-    "does not top a leaderboard built for full-season shooters."
+    "The Leaders page includes an adjusted true shooting percentage: a Bayesian "
+    "estimate that stops a player who is 5-for-5 from outranking full-season shooters."
 )
 
 
@@ -59,7 +63,7 @@ def intro_html() -> str:
         f'<p class="lead">{escape(INTRO_PARAGRAPH)}</p>'
         f"<ul>{items}</ul>"
         f'<p><small class="text-muted">{escape(INTRO_METHOD)}</small></p>'
-        '<p><a href="/about">About</a> · <a href="/privacy">Privacy Policy</a></p>'
+        '<p><a href="/players">All players</a> · <a href="/teams">All teams</a> · <a href="/about">About</a> · <a href="/methodology">Methodology</a> · <a href="/privacy">Privacy Policy</a></p>'
         "</div>"
     )
 
@@ -75,8 +79,9 @@ shoots against good teams or on the road, took too many clicks to find elsewhere
 <h2 class="h4 mt-4">Where the numbers come from</h2>
 <p>Box scores and game logs come from Basketball-Reference.com, and live playoff results come from
 ESPN's public scoreboard feed. Data refreshes every night after games finish. Standard stats are as
-published by those sources. True shooting percentage is also shown with a Bayesian adjustment,
-computed here, that pulls small samples toward the league average.</p>
+published by those sources. True shooting percentage is computed here, and the Leaders page also
+shows it with a Bayesian adjustment that pulls small samples toward the league average. The
+<a href="/methodology">methodology page</a> explains how.</p>
 
 <h2 class="h4 mt-4">Independence</h2>
 <p>HoopModel is not affiliated with the WNBA, its teams, Basketball-Reference or ESPN. Team names and
@@ -86,6 +91,106 @@ trademarks belong to their owners. The site is free to use and is supported by a
 <p>Found a wrong number or want a new stat? Email <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>.
 Advertising and sponsorship enquiries go to the same address.</p>
 """
+
+# ── Methodology ───────────────────────────────────────────────────────────────
+
+MIN_EXAMPLE_GAMES = 5  # the Leaders page default
+
+
+def _top_ten_html(ts, games) -> str:
+    """Top 10 by adjusted TS%, with each player's rank on the unadjusted number."""
+    df = one_row_per_player(ts.merge(games, on=["Player", "Team"]))
+    df = df[df["G"] >= MIN_EXAMPLE_GAMES].dropna(subset=["Adj TS%"])
+    df["raw_rank"] = df["TS%"].rank(ascending=False, method="min").astype(int)
+    top = df.sort_values("Adj TS%", ascending=False).head(10)
+    rows = "".join(
+        f"<tr><td>{i}</td><td>{escape(r['Player'])}</td><td>{r['TSA']:.0f}</td><td>{r['TS%']:.1%}</td>"
+        f"<td>{r['raw_rank']}</td><td><strong>{r['Adj TS%']:.1%}</strong></td>"
+        f"<td>{r['Adj TS% low']:.1%} to {r['Adj TS% high']:.1%}</td></tr>"
+        for i, (_, r) in enumerate(top.iterrows(), 1)
+    )
+    return f"""
+<h2 class="h4 mt-4">Current top 10</h2>
+<p>Players with at least {MIN_EXAMPLE_GAMES} games. "Unadjusted rank" is where each would sit on plain true
+shooting.</p>
+<div class="table-responsive"><table class="table table-sm">
+<thead><tr><th>#</th><th>Player</th><th>Attempts</th><th>TS%</th><th>Unadjusted rank</th><th>Adjusted TS%</th>
+<th>Likely range (90%)</th></tr></thead>
+<tbody>{rows}</tbody></table></div>"""
+
+
+def methodology_body() -> str:
+    """Built per request, so the league average and table follow the nightly refresh."""
+    k = TS_PRIOR_ATTEMPTS
+    totals, per_game = load("player_totals"), load("player_per_game")
+    example = table = ""
+    if not totals.empty and not per_game.empty:
+        ts = adjusted_ts_table(totals)
+        league = ts.attrs["league_ts"]
+        hot = (5 + k * league) / (5 + k)
+        example = f"""
+<p>The league average this season is <strong>{league:.1%}</strong>. Take a player who is 5-for-5 on
+two-point shots, with no free throws. Their plain true shooting is 100%. Adjusted, it is
+(10 ÷ 2 + {k:.0f} × {league:.3f}) ÷ (5 + {k:.0f}) = <strong>{hot:.1%}</strong>: a little above average, which is
+about all five shots can tell you.</p>"""
+        games = per_game[["Player", "Team"]].assign(G=pd.to_numeric(per_game["G"], errors="coerce"))
+        table = _top_ten_html(ts, games)
+    return f"""
+<h1 class="h2">How adjusted true shooting works</h1>
+<p>True shooting percentage (TS%) is a good single number for scoring efficiency, but it is
+easy to fool with a small sample. Adjusted true shooting is HoopModel's fix. You can sort by it on the
+<a href="/league">Leaders page</a>.</p>
+
+<h2 class="h4 mt-4">Start with true shooting</h2>
+<p>Field goal percentage treats a three like a two and ignores free throws. True shooting counts all of
+them:</p>
+<p><code>TS% = points ÷ (2 × attempts)</code>, where <code>attempts = FGA + 0.44 × FTA</code></p>
+<p>The 0.44 is the usual estimate of how many free throws use up a possession, since and-ones,
+three-shot fouls and technicals do not each cost a full one.</p>
+
+<h2 class="h4 mt-4">The small-sample problem</h2>
+<p>Someone who plays a few minutes and hits everything will have a higher TS% than any starter. A
+minimum-games cutoff helps, but it hides players just under the line and treats everyone above it as
+equally proven.</p>
+
+<h2 class="h4 mt-4">The adjustment</h2>
+<p>We start by assuming a player is a league-average shooter, then let their own shots change our mind.
+In practice, that means adding {k:.0f} league-average attempts to every player's record:</p>
+<p><code>adjusted TS% = (points ÷ 2 + {k:.0f} × league TS%) ÷ (attempts + {k:.0f})</code></p>
+<p>With few attempts, the league average dominates. At {k:.0f} attempts, the result is halfway between the
+player's own number and the league's. Beyond that, the player's own shooting counts for more and more.
+This is a Bayesian estimate: the league average is the prior, and the shots are the evidence.</p>
+{example}
+
+<h2 class="h4 mt-4">Why {k:.0f} attempts?</h2>
+<p>We measured it on the 2026 regular season in two ways, and they agreed.</p>
+<ul>
+  <li><strong>Luck versus skill.</strong> We compared how much TS% varies between players with how much
+  it would vary by chance alone. That gave a value between 170 and 178.</li>
+  <li><strong>Prediction.</strong> We split each player's games into two random halves, 200 times, and
+  used one half to predict the other. Values between 150 and 200 did best. The typical miss was 6.2
+  percentage points, against 8.0 for plain TS% and 6.8 for guessing league average for everyone.</li>
+</ul>
+
+<h2 class="h4 mt-4">The likely range</h2>
+<p>On the Leaders chart, hover over a player to see a 90% range around the adjusted number. It is wide
+for players with few attempts and narrows as they shoot more. Two players whose ranges overlap a lot
+are hard to separate on efficiency.</p>
+{table}
+
+<h2 class="h4 mt-4">What it does not do</h2>
+<ul>
+  <li>It does not account for shot difficulty, defenders or role. A center who only dunks will still
+  rate higher than a guard who creates her own shots.</li>
+  <li>It pulls everyone toward the same league average, whatever their position or past seasons.</li>
+  <li>It uses regular-season totals. The Playoffs page shows plain TS%.</li>
+</ul>
+
+<p class="mt-4">Season totals come from Basketball-Reference.com, and the averages and table on this page
+update with the nightly refresh. Questions or corrections:
+<a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>.</p>
+"""
+
 
 # ── Privacy Policy ────────────────────────────────────────────────────────────
 
@@ -154,29 +259,40 @@ collect personal information from children.</p>
 """
 
 
-def _static_page(title: str, body: str, head: str = "") -> str:
+def _static_page(title: str, body: str, head: str = "", description: str = "", path: str = "",
+                 wide: bool = False, noindex: bool = False) -> str:
+    """`head` is extra HTML for <head>. `path` is the page's address, for the canonical link. `wide` suits tables."""
+    meta = head
+    if description:
+        meta += f'<meta name="description" content="{escape(description)}">'
+    if path:
+        meta += f'<link rel="canonical" href="{SITE_URL}{path}">'
+    if noindex:
+        meta += '<meta name="robots" content="noindex">'
+    blog_link = '<a class="link-light ms-3" href="/blog">Blog</a>' if published_posts() else ""
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{escape(title)}</title>
-    {head}
+    {meta}
     <link rel="stylesheet" href="{dbc.themes.DARKLY}">
     {head_html()}
 </head>
 <body>
     <nav class="navbar navbar-dark bg-dark mb-4">
-        <div class="container"><a class="navbar-brand" href="/">WNBA Stats</a></div>
+        <div class="container"><a class="navbar-brand" href="/">WNBA Stats</a>
+            <div><a class="link-light me-3" href="/players">Players</a><a class="link-light" href="/teams">Teams</a>{blog_link}</div></div>
     </nav>
-    <main class="container" style="max-width: 760px">{body}</main>
+    <main class="container" style="max-width: {960 if wide else 760}px">{body}</main>
     <footer class="container py-4"><small class="text-muted">{footer_links_html()}</small></footer>
 </body>
 </html>"""
 
 
 def footer_links_html() -> str:
-    links = '<a href="/about">About</a> · <a href="/privacy">Privacy Policy</a>'
+    links = '<a href="/players">Players</a> · <a href="/teams">Teams</a> · <a href="/about">About</a> · <a href="/methodology">Methodology</a> · <a href="/privacy">Privacy Policy</a>'
     if published_posts():
         links = '<a href="/blog">Blog</a> · ' + links
     if head_html():
@@ -189,8 +305,19 @@ def register_site_routes(server) -> None:
 
     @server.route("/about")
     def about_page():
-        return _static_page("About · WNBA Stats", ABOUT_BODY)
+        return _static_page(
+            "About · HoopModel", ABOUT_BODY, path="/about",
+            description="Who runs HoopModel, where its WNBA numbers come from and how to get in touch.")
+
+    @server.route("/methodology")
+    def methodology_page():
+        return _static_page(
+            "How Adjusted True Shooting Works · HoopModel", methodology_body(), path="/methodology",
+            description="How HoopModel adjusts true shooting percentage for small samples, with the formula, "
+                        "the reasoning and the current WNBA top 10.")
 
     @server.route("/privacy")
     def privacy_page():
-        return _static_page("Privacy Policy · WNBA Stats", PRIVACY_BODY)
+        return _static_page(
+            "Privacy Policy · HoopModel", PRIVACY_BODY, path="/privacy",
+            description="What HoopModel collects when you visit, and how advertising cookies are used.")
