@@ -65,6 +65,12 @@ GLOSSARY = dbc.Container([
                     html.P("Percentage of 3-point attempts made."),
                     html.H6("FT% — Free Throw Percentage"),
                     html.P("Percentage of free throw attempts made."),
+                    html.H6("TS% — True Shooting Percentage"),
+                    html.P("Scoring efficiency counting 2s, 3s and free throws: "
+                           "points ÷ (2 × (FGA + 0.44 × FTA))."),
+                    html.H6("Adj TS% — Adjusted True Shooting Percentage"),
+                    html.P(["TS% pulled toward the league average, most for players with few attempts. ",
+                            html.A("How it works", href="/methodology"), "."]),
                 ], md=6),
             ]),
         ]),
@@ -76,11 +82,13 @@ FOOTER = html.Footer(
         html.Small(
             "Data: basketball-reference.com · Refreshed nightly · "
             "Stats computed by basketball-reference from box scores. "
-            "Bayesian TS% computed in-house.",
+            "TS% and adjusted TS% computed by HoopModel.",
             className="text-muted",
         ),
         html.Div(html.Small([
             html.A("About", href="/about", className="text-muted"),
+            " · ",
+            html.A("Methodology", href="/methodology", className="text-muted"),
             " · ",
             html.A("Privacy Policy", href="/privacy", className="text-muted"),
             *([" · ", link] if (link := privacy_settings_link()) else []),
@@ -185,6 +193,8 @@ def league_layout() -> html.Div:
                             {"label": "FG%", "value": "FG%"},
                             {"label": "3P%", "value": "3P%"},
                             {"label": "FT%", "value": "FT%"},
+                            {"label": "True Shooting %", "value": "TS%"},
+                            {"label": "Adjusted True Shooting %", "value": "Adj TS%"},
                         ],
                         value="PTS",
                         clearable=False,
@@ -196,6 +206,10 @@ def league_layout() -> html.Div:
                                marks={i: str(i) for i in [1, 5, 10, 15, 20]}),
                 ], md=5),
             ], className="mb-4"),
+            dbc.Row(dbc.Col(html.P(html.Small([
+                "Adjusted True Shooting % pulls small samples toward the league average. ",
+                html.A("How it works", href="/methodology"), ".",
+            ], className="text-muted")))),
             dbc.Row(dbc.Col(dcc.Graph(id="league-chart"))),
             dbc.Row(dbc.Col(html.Div(id="league-table"), className="mt-4")),
         ]),

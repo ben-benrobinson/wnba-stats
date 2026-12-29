@@ -6,7 +6,8 @@ team-level filtering by opponent.
 
 ## What it does
 
-- **League** — leaderboard across PTS, TRB, AST, STL, BLK, TOV, MP, FG%, 3P%, FT%
+- **League** — leaderboard across PTS, TRB, AST, STL, BLK, TOV, MP, FG%, 3P%, FT%,
+  TS%, and adjusted TS% (explained at `/methodology`)
 - **Player** — per-game stat table, shooting splits vs. league average, league
   percentile rank (filterable by minutes played), and game-log splits (vs. teams
   above/below .500, home/away)
