@@ -10,6 +10,7 @@ import dash_bootstrap_components as dbc
 from dash import html
 
 from dashboard.ads import head_html
+from dashboard.blog import published_posts, register_blog_routes
 
 CONTACT_EMAIL = "ben.robinson.developer@gmail.com"
 PRIVACY_LAST_UPDATED = "December 18, 2026"
@@ -153,13 +154,14 @@ collect personal information from children.</p>
 """
 
 
-def _static_page(title: str, body: str) -> str:
+def _static_page(title: str, body: str, head: str = "") -> str:
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{escape(title)}</title>
+    {head}
     <link rel="stylesheet" href="{dbc.themes.DARKLY}">
     {head_html()}
 </head>
@@ -175,12 +177,16 @@ def _static_page(title: str, body: str) -> str:
 
 def footer_links_html() -> str:
     links = '<a href="/about">About</a> · <a href="/privacy">Privacy Policy</a>'
+    if published_posts():
+        links = '<a href="/blog">Blog</a> · ' + links
     if head_html():
         links += ' · <a href="#" data-privacy-settings="1">Privacy and cookie settings</a>'
     return links
 
 
 def register_site_routes(server) -> None:
+    register_blog_routes(server, _static_page)
+
     @server.route("/about")
     def about_page():
         return _static_page("About · WNBA Stats", ABOUT_BODY)

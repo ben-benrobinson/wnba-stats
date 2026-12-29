@@ -88,6 +88,19 @@ git pull
 sudo systemctl restart wnba
 ```
 
+## Blog posts
+
+Each post is one HTML file in `posts/`; the format is at the top of `dashboard/blog.py`.
+A post goes live once it has a `published: YYYY-MM-DD` line and is deployed. `/blog`
+and the links to it appear with the first published post.
+
+This repository is public, so keep unapproved drafts out of commits. To preview
+drafts locally:
+
+```bash
+BLOG_SHOW_DRAFTS=1 gunicorn -b 127.0.0.1:8050 dashboard.app:server   # then open /blog
+```
+
 ## Google AdSense (banner ad)
 
 Ads stay off until these environment variables are set, so deploying this code
