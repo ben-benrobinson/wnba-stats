@@ -34,6 +34,9 @@ NAVBAR = dbc.NavbarSimple(
         dbc.NavItem(dbc.NavLink("Scatter", href="/scatter")),
         dbc.NavItem(dbc.NavLink("Game Log", href="/gamelog")),
         dbc.NavItem(dbc.NavLink("Durability", href="/durability")),
+        # Server-rendered pages, so these need a full page load
+        dbc.NavItem(dbc.NavLink("All Players", href="/players", external_link=True)),
+        dbc.NavItem(dbc.NavLink("All Teams", href="/teams", external_link=True)),
     ],
 )
 

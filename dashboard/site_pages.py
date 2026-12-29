@@ -14,6 +14,7 @@ from dashboard.ads import head_html
 from data.store import load
 from stats.bayesian import TS_PRIOR_ATTEMPTS, adjusted_ts_table, one_row_per_player
 
+SITE_URL = "https://hoopmodel.io"
 CONTACT_EMAIL = "ben.robinson.developer@gmail.com"
 PRIVACY_LAST_UPDATED = "December 18, 2026"
 
@@ -61,7 +62,7 @@ def intro_html() -> str:
         f'<p class="lead">{escape(INTRO_PARAGRAPH)}</p>'
         f"<ul>{items}</ul>"
         f'<p><small class="text-muted">{escape(INTRO_METHOD)}</small></p>'
-        '<p><a href="/about">About</a> · <a href="/methodology">Methodology</a> · <a href="/privacy">Privacy Policy</a></p>'
+        '<p><a href="/players">All players</a> · <a href="/teams">All teams</a> · <a href="/about">About</a> · <a href="/methodology">Methodology</a> · <a href="/privacy">Privacy Policy</a></p>'
         "</div>"
     )
 
@@ -257,28 +258,39 @@ collect personal information from children.</p>
 """
 
 
-def _static_page(title: str, body: str) -> str:
+def _static_page(title: str, body: str, head: str = "", description: str = "", path: str = "",
+                 wide: bool = False, noindex: bool = False) -> str:
+    """`head` is extra HTML for <head>. `path` is the page's address, for the canonical link. `wide` suits tables."""
+    meta = head
+    if description:
+        meta += f'<meta name="description" content="{escape(description)}">'
+    if path:
+        meta += f'<link rel="canonical" href="{SITE_URL}{path}">'
+    if noindex:
+        meta += '<meta name="robots" content="noindex">'
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{escape(title)}</title>
+    {meta}
     <link rel="stylesheet" href="{dbc.themes.DARKLY}">
     {head_html()}
 </head>
 <body>
     <nav class="navbar navbar-dark bg-dark mb-4">
-        <div class="container"><a class="navbar-brand" href="/">WNBA Stats</a></div>
+        <div class="container"><a class="navbar-brand" href="/">WNBA Stats</a>
+            <div><a class="link-light me-3" href="/players">Players</a><a class="link-light" href="/teams">Teams</a></div></div>
     </nav>
-    <main class="container" style="max-width: 760px">{body}</main>
+    <main class="container" style="max-width: {960 if wide else 760}px">{body}</main>
     <footer class="container py-4"><small class="text-muted">{footer_links_html()}</small></footer>
 </body>
 </html>"""
 
 
 def footer_links_html() -> str:
-    links = '<a href="/about">About</a> · <a href="/methodology">Methodology</a> · <a href="/privacy">Privacy Policy</a>'
+    links = '<a href="/players">Players</a> · <a href="/teams">Teams</a> · <a href="/about">About</a> · <a href="/methodology">Methodology</a> · <a href="/privacy">Privacy Policy</a>'
     if head_html():
         links += ' · <a href="#" data-privacy-settings="1">Privacy and cookie settings</a>'
     return links
@@ -287,12 +299,19 @@ def footer_links_html() -> str:
 def register_site_routes(server) -> None:
     @server.route("/about")
     def about_page():
-        return _static_page("About · WNBA Stats", ABOUT_BODY)
+        return _static_page(
+            "About · HoopModel", ABOUT_BODY, path="/about",
+            description="Who runs HoopModel, where its WNBA numbers come from and how to get in touch.")
 
     @server.route("/methodology")
     def methodology_page():
-        return _static_page("How Adjusted True Shooting Works · WNBA Stats", methodology_body())
+        return _static_page(
+            "How Adjusted True Shooting Works · HoopModel", methodology_body(), path="/methodology",
+            description="How HoopModel adjusts true shooting percentage for small samples, with the formula, "
+                        "the reasoning and the current WNBA top 10.")
 
     @server.route("/privacy")
     def privacy_page():
-        return _static_page("Privacy Policy · WNBA Stats", PRIVACY_BODY)
+        return _static_page(
+            "Privacy Policy · HoopModel", PRIVACY_BODY, path="/privacy",
+            description="What HoopModel collects when you visit, and how advertising cookies are used.")

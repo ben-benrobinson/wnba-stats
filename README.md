@@ -13,6 +13,9 @@ team-level filtering by opponent.
   above/below .500, home/away)
 - **Team** — roster stats filterable by opponent quality, specific opponents, and date
 
+- **Player and team pages** — `/players/<name>` and `/teams/<name>`: server-rendered
+  season summaries, splits, ranks and game logs, with a sitemap at `/sitemap.xml`
+
 ## Data
 
 Pulled from basketball-reference.com (box scores + game logs). Refreshed nightly via
