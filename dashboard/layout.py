@@ -3,6 +3,7 @@ import plotly.graph_objects as go
 from dash import dcc, html
 from data.store import load
 from dashboard.ads import banner_slot, privacy_settings_link
+from dashboard.blog import published_posts
 from dashboard.site_pages import intro_component
 
 
@@ -37,6 +38,7 @@ NAVBAR = dbc.NavbarSimple(
         # Server-rendered pages, so these need a full page load
         dbc.NavItem(dbc.NavLink("All Players", href="/players", external_link=True)),
         dbc.NavItem(dbc.NavLink("All Teams", href="/teams", external_link=True)),
+        *([dbc.NavItem(dbc.NavLink("Blog", href="/blog", external_link=True))] if published_posts() else []),
     ],
 )
 

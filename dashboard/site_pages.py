@@ -11,6 +11,7 @@ import pandas as pd
 from dash import html
 
 from dashboard.ads import head_html
+from dashboard.blog import published_posts, register_blog_routes
 from data.store import load
 from stats.bayesian import TS_PRIOR_ATTEMPTS, adjusted_ts_table, one_row_per_player
 
@@ -268,6 +269,7 @@ def _static_page(title: str, body: str, head: str = "", description: str = "", p
         meta += f'<link rel="canonical" href="{SITE_URL}{path}">'
     if noindex:
         meta += '<meta name="robots" content="noindex">'
+    blog_link = '<a class="link-light ms-3" href="/blog">Blog</a>' if published_posts() else ""
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -281,7 +283,7 @@ def _static_page(title: str, body: str, head: str = "", description: str = "", p
 <body>
     <nav class="navbar navbar-dark bg-dark mb-4">
         <div class="container"><a class="navbar-brand" href="/">WNBA Stats</a>
-            <div><a class="link-light me-3" href="/players">Players</a><a class="link-light" href="/teams">Teams</a></div></div>
+            <div><a class="link-light me-3" href="/players">Players</a><a class="link-light" href="/teams">Teams</a>{blog_link}</div></div>
     </nav>
     <main class="container" style="max-width: {960 if wide else 760}px">{body}</main>
     <footer class="container py-4"><small class="text-muted">{footer_links_html()}</small></footer>
@@ -291,12 +293,16 @@ def _static_page(title: str, body: str, head: str = "", description: str = "", p
 
 def footer_links_html() -> str:
     links = '<a href="/players">Players</a> · <a href="/teams">Teams</a> · <a href="/about">About</a> · <a href="/methodology">Methodology</a> · <a href="/privacy">Privacy Policy</a>'
+    if published_posts():
+        links = '<a href="/blog">Blog</a> · ' + links
     if head_html():
         links += ' · <a href="#" data-privacy-settings="1">Privacy and cookie settings</a>'
     return links
 
 
 def register_site_routes(server) -> None:
+    register_blog_routes(server, _static_page)
+
     @server.route("/about")
     def about_page():
         return _static_page(
